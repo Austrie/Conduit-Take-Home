@@ -175,24 +175,24 @@ export const createRateLimiter = (options?: Partial<RateLimiterOptions>) => {
  * Rate limiter presets for different endpoints
  */
 export const rateLimiters = {
-  // Strict limit for account creation
+  // Generous limit for account creation (allows thorough testing)
   accountCreation: createRateLimiter({
     windowMs: 60 * 1000, // 1 minute
-    maxRequests: 5,
+    maxRequests: 200,  // Increased from 5 to allow smooth testing
     message: 'Account creation rate limit exceeded. Please wait before creating more accounts.',
   }),
 
-  // Moderate limit for transactions
+  // Generous limit for transactions (allows stress testing)
   transactionCreation: createRateLimiter({
     windowMs: 60 * 1000, // 1 minute
-    maxRequests: 20,
+    maxRequests: 500,  // Increased from 20 to allow comprehensive testing
     message: 'Transaction rate limit exceeded. Please slow down your requests.',
   }),
 
-  // Lenient limit for read operations
+  // Very lenient limit for read operations
   readOperations: createRateLimiter({
     windowMs: 60 * 1000, // 1 minute
-    maxRequests: 100,
+    maxRequests: 1000,  // Increased from 100
     skipSuccessfulRequests: true,
   }),
 

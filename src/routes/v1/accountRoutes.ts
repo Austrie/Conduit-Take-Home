@@ -21,7 +21,7 @@ router.post(
     const request: CreateAccountRequest = req.body;
 
     // Use dependency-injected services
-    const { accountRepository, auditService, unitOfWork } = container;
+    const { auditService, unitOfWork } = container;
 
     // Execute in transaction
     const account = await unitOfWork.executeInTransaction(async (uow) => {
@@ -30,6 +30,10 @@ router.post(
         name: request.name,
         direction: request.direction,
         balance: request.balance || 0,
+        allowNegativeBalance: request.allowNegativeBalance,
+        version: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
 
       // Audit log
@@ -56,13 +60,15 @@ router.get(
   asyncHandler(async (req, res) => {
     const { accountRepository } = container;
 
-    const account = await accountRepository.findById(req.params.id);
+    const accountId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const account = await accountRepository.findById(accountId);
 
     if (!account) {
-      return res.status(404).json({
+      res.status(404).json({
         error: 'Account not found',
         requestId: req.id,
       });
+      return;
     }
 
     res.json(account);

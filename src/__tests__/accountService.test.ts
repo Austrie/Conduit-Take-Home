@@ -20,12 +20,15 @@ describe('AccountService', () => {
         direction: 'debit',
       });
 
-      expect(account).toEqual({
+      expect(account).toEqual(expect.objectContaining({
         id: 'test-account-1',
         name: 'Test Account',
         direction: 'debit',
         balance: 0,
-      });
+        version: 1,
+      }));
+      expect(account.createdAt).toBeInstanceOf(Date);
+      expect(account.updatedAt).toBeInstanceOf(Date);
     });
 
     it('should create a new account with initial balance', () => {
@@ -36,12 +39,15 @@ describe('AccountService', () => {
         balance: 100,
       });
 
-      expect(account).toEqual({
+      expect(account).toEqual(expect.objectContaining({
         id: 'test-account-2',
         name: 'Test Account 2',
         direction: 'credit',
         balance: 100,
-      });
+        version: 1,
+      }));
+      expect(account.createdAt).toBeInstanceOf(Date);
+      expect(account.updatedAt).toBeInstanceOf(Date);
     });
 
     it('should generate an ID if not provided', () => {

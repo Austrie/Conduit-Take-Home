@@ -29,8 +29,11 @@ const configSchema = Joi.object({
   // Security configuration
   RATE_LIMIT_WINDOW_MS: Joi.number().default(15 * 60 * 1000), // 15 minutes
   RATE_LIMIT_MAX_REQUESTS: Joi.number().default(100),
-  ENABLE_CORS: Joi.boolean().default(false),
-  CORS_ORIGIN: Joi.string().default('*'),
+  ENABLE_CORS: Joi.boolean().default(true),
+  CORS_ALLOWED_ORIGINS: Joi.string().default('*'), // Comma-separated list or '*'
+  CORS_ALLOWED_METHODS: Joi.string().default('GET,POST,PUT,DELETE,OPTIONS'),
+  CORS_ALLOWED_HEADERS: Joi.string().default('Content-Type,Authorization,Idempotency-Key'),
+  CORS_CREDENTIALS: Joi.boolean().default(true),
 
   // Logging configuration
   LOG_LEVEL: Joi.string()
@@ -117,7 +120,10 @@ export const config = {
     },
     cors: {
       enabled: configValues.ENABLE_CORS as boolean,
-      origin: configValues.CORS_ORIGIN as string,
+      allowedOrigins: (configValues.CORS_ALLOWED_ORIGINS as string).split(',').map(o => o.trim()),
+      allowedMethods: (configValues.CORS_ALLOWED_METHODS as string).split(','),
+      allowedHeaders: (configValues.CORS_ALLOWED_HEADERS as string).split(','),
+      credentials: configValues.CORS_CREDENTIALS as boolean,
     },
   },
 
@@ -164,7 +170,7 @@ export const validateConfig = (): void => {
     console.warn('WARNING: Running in production without DATABASE_URL configured');
   }
 
-  if (config.isProduction && config.security.cors.origin === '*') {
+  if (config.isProduction && config.security.cors.allowedOrigins.includes('*')) {
     console.warn('WARNING: CORS is set to allow all origins in production');
   }
 };

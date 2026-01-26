@@ -8,27 +8,25 @@ import accountRoutes from './routes/accountRoutes';
 import transactionRoutes from './routes/transactionRoutes';
 import healthRoutes from './routes/healthRoutes';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { corsMiddleware } from './middleware/cors';
 import { swaggerSpec } from './config/swagger';
 import { config } from './config';
-import { ConnectionPoolManager, DatabaseMigration, createDatabaseConnection } from './database/DatabaseConnection';
+import { ConnectionPoolManager, DatabaseMigration } from './database/DatabaseConnection';
 
 /**
  * Initialize database connection
  */
 async function initializeDatabase(): Promise<void> {
   try {
-    const connection = createDatabaseConnection();
-    await connection.connect();
+    // Get connection from pool manager (it will create and connect if needed)
+    const poolManager = ConnectionPoolManager.getInstance();
+    const connection = await poolManager.getConnection('default');
 
     // Run migrations if in production
     if (config.isProduction) {
       const migration = new DatabaseMigration(connection);
       await migration.runMigrations();
     }
-
-    // Register connection with pool manager
-    const poolManager = ConnectionPoolManager.getInstance();
-    await poolManager.getConnection('default');
 
     console.log('Database initialized successfully');
   } catch (error) {
@@ -46,10 +44,13 @@ async function initializeDatabase(): Promise<void> {
 export function createApp(): Application {
   const app = express();
 
-  // Initialize database on startup
-  initializeDatabase().catch(console.error);
+  // Initialize database on startup (skip in test environment)
+  if (process.env.NODE_ENV !== 'test') {
+    initializeDatabase().catch(console.error);
+  }
 
   // Middleware
+  app.use(corsMiddleware()); // CORS must come before routes
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 

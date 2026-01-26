@@ -6,6 +6,7 @@
 import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { config } from '../config';
+import { persistentIdempotencyStore } from './persistentIdempotencyStore';
 
 /**
  * Idempotency cache entry
@@ -24,74 +25,68 @@ interface IdempotencyEntry {
 }
 
 /**
- * Idempotency store (in production, use Redis or similar)
+ * Idempotency store wrapper using persistent store
  */
 class IdempotencyStore {
-  private cache: Map<string, IdempotencyEntry> = new Map();
   private ttl: number; // Time-to-live in milliseconds
 
   constructor(ttlSeconds: number = 86400) {
     // Default 24 hours
     this.ttl = ttlSeconds * 1000;
-
-    // Clean up expired entries periodically
-    setInterval(() => this.cleanupExpired(), 60000); // Every minute
   }
 
   /**
    * Get an idempotency entry
    */
   get(key: string): IdempotencyEntry | null {
-    const entry = this.cache.get(key);
+    const persistentEntry = persistentIdempotencyStore.get(key);
 
-    if (!entry) {
+    if (!persistentEntry) {
       return null;
     }
 
-    // Check if entry has expired
-    if (Date.now() - entry.timestamp > this.ttl) {
-      this.cache.delete(key);
-      return null;
-    }
-
-    return entry;
+    // Convert from persistent format to local format
+    return {
+      key: persistentEntry.idempotencyKey,
+      method: '', // Will be set by middleware
+      path: '', // Will be set by middleware
+      requestHash: persistentEntry.requestHash,
+      response: persistentEntry.response,
+      timestamp: persistentEntry.createdAt,
+      inProgress: persistentEntry.inProgress
+    };
   }
 
   /**
    * Set an idempotency entry
    */
   set(key: string, entry: IdempotencyEntry): void {
-    this.cache.set(key, entry);
+    const now = Date.now();
+    persistentIdempotencyStore.set(key, {
+      idempotencyKey: key,
+      requestHash: entry.requestHash,
+      response: entry.response,
+      inProgress: entry.inProgress,
+      createdAt: entry.timestamp || now,
+      expiresAt: now + this.ttl
+    });
   }
 
   /**
    * Update an entry with response
    */
   updateWithResponse(key: string, status: number, body: any): void {
-    const entry = this.cache.get(key);
-    if (entry) {
-      entry.response = { status, body };
-      entry.inProgress = false;
-    }
-  }
-
-  /**
-   * Clean up expired entries
-   */
-  private cleanupExpired(): void {
-    const now = Date.now();
-    for (const [key, entry] of this.cache.entries()) {
-      if (now - entry.timestamp > this.ttl) {
-        this.cache.delete(key);
-      }
-    }
+    persistentIdempotencyStore.update(key, {
+      response: { status, body },
+      inProgress: false
+    });
   }
 
   /**
    * Clear all entries (for testing)
    */
   clear(): void {
-    this.cache.clear();
+    persistentIdempotencyStore.clear();
   }
 }
 
@@ -139,30 +134,33 @@ export const idempotencyMiddleware = async (
   if (existingEntry) {
     // Check if it's the same request
     if (existingEntry.requestHash !== requestHash) {
-      return res.status(422).json({
+      res.status(422).json({
         error: 'Idempotency key used with different request',
         details: {
           idempotencyKey,
           message: 'The provided idempotency key has been used with a different request body',
         },
       });
+      return;
     }
 
     // If request is still in progress, wait or return 409
     if (existingEntry.inProgress) {
-      return res.status(409).json({
+      res.status(409).json({
         error: 'Request in progress',
         details: {
           idempotencyKey,
           message: 'A request with this idempotency key is currently being processed',
         },
       });
+      return;
     }
 
     // If we have a cached response, return it
     if (existingEntry.response) {
       console.log(`Returning cached response for idempotency key: ${idempotencyKey}`);
-      return res.status(existingEntry.response.status).json(existingEntry.response.body);
+      res.status(existingEntry.response.status).json(existingEntry.response.body);
+      return;
     }
   }
 
@@ -195,9 +193,12 @@ export const idempotencyMiddleware = async (
  * Get idempotency status for monitoring
  */
 export const getIdempotencyStats = () => {
+  const stats = persistentIdempotencyStore.getStats();
   return {
     enabled: config.features.idempotency,
-    cacheSize: idempotencyStore['cache'].size,
+    cacheSize: stats.totalEntries,
+    inProgress: stats.inProgress,
+    cached: stats.cached,
     ttlSeconds: config.performance.cacheTTL,
   };
 };

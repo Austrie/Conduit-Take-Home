@@ -182,7 +182,7 @@ describe('TransactionService', () => {
             },
           ],
         });
-      }).toThrow('Entry amount must be positive');
+      }).toThrow('Entry amount must be a positive integer (cents)');
     });
 
     it('should allow multiple entries for the same account', () => {

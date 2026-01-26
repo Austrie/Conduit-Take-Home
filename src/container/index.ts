@@ -132,8 +132,8 @@ const createProductionContainer = (): IServiceContainer => {
     async isHealthy() {
       // Check database connections, cache, etc.
       try {
-        const accountCount = await accountRepo.count();
-        const transactionCount = await transactionRepo.count();
+        await accountRepo.count();
+        await transactionRepo.count();
 
         return true;
       } catch (error) {

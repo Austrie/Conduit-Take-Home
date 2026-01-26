@@ -5,6 +5,8 @@
 import request from 'supertest';
 import { createApp } from '../app';
 import { storage } from '../models/storage';
+import { repositoryManager } from '../repositories/repositoryManager';
+import { clearRateLimits } from '../middleware/rateLimiter';
 import { Application } from 'express';
 
 describe('Route Handlers - Additional Coverage', () => {
@@ -14,8 +16,10 @@ describe('Route Handlers - Additional Coverage', () => {
     app = createApp();
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     storage.clear();
+    await repositoryManager.clearAll();
+    clearRateLimits();
   });
 
   describe('GET /accounts - List all accounts', () => {
@@ -54,11 +58,12 @@ describe('Route Handlers - Additional Coverage', () => {
     });
 
     it('should handle errors in getAllAccounts', async () => {
-      // Mock storage.getAllAccounts to throw an error
-      const originalGetAllAccounts = storage.getAllAccounts;
-      storage.getAllAccounts = jest.fn().mockImplementation(() => {
-        throw new Error('Database error');
-      });
+      // Import the V2 service to mock it
+      const { accountServiceV2 } = require('../services/accountServiceV2');
+
+      // Mock accountServiceV2.getAllAccounts to throw an error
+      const originalGetAllAccounts = accountServiceV2.getAllAccounts;
+      accountServiceV2.getAllAccounts = jest.fn().mockRejectedValue(new Error('Database error'));
 
       const response = await request(app).get('/accounts');
 
@@ -66,7 +71,7 @@ describe('Route Handlers - Additional Coverage', () => {
       expect(response.body.error).toBe('Database error');
 
       // Restore original method
-      storage.getAllAccounts = originalGetAllAccounts;
+      accountServiceV2.getAllAccounts = originalGetAllAccounts;
     });
   });
 
@@ -125,11 +130,12 @@ describe('Route Handlers - Additional Coverage', () => {
     });
 
     it('should handle errors in getTransaction', async () => {
-      // Mock transactionService to throw an unexpected error
-      const originalGetTransaction = storage.getTransaction;
-      storage.getTransaction = jest.fn().mockImplementation(() => {
-        throw new Error('Unexpected error');
-      });
+      // Import the V2 service to mock it
+      const { transactionServiceV2 } = require('../services/transactionServiceV2');
+
+      // Mock transactionServiceV2.getTransaction to throw an unexpected error
+      const originalGetTransaction = transactionServiceV2.getTransaction;
+      transactionServiceV2.getTransaction = jest.fn().mockRejectedValue(new Error('Unexpected error'));
 
       const response = await request(app).get('/transactions/any-id');
 
@@ -137,7 +143,7 @@ describe('Route Handlers - Additional Coverage', () => {
       expect(response.body.error).toBe('Unexpected error');
 
       // Restore original method
-      storage.getTransaction = originalGetTransaction;
+      transactionServiceV2.getTransaction = originalGetTransaction;
     });
   });
 
@@ -151,22 +157,24 @@ describe('Route Handlers - Additional Coverage', () => {
 
     it('should return all transactions', async () => {
       // Create accounts
-      await request(app)
+      const acc1Response = await request(app)
         .post('/accounts')
         .send({
           id: 'acc1',
           direction: 'debit',
         });
+      expect(acc1Response.status).toBe(201);
 
-      await request(app)
+      const acc2Response = await request(app)
         .post('/accounts')
         .send({
           id: 'acc2',
           direction: 'credit',
         });
+      expect(acc2Response.status).toBe(201);
 
       // Create transactions
-      await request(app)
+      const txn1Response = await request(app)
         .post('/transactions')
         .send({
           id: 'txn1',
@@ -175,8 +183,9 @@ describe('Route Handlers - Additional Coverage', () => {
             { account_id: 'acc2', direction: 'credit', amount: 100 },
           ],
         });
+      expect(txn1Response.status).toBe(201);
 
-      await request(app)
+      const txn2Response = await request(app)
         .post('/transactions')
         .send({
           id: 'txn2',
@@ -185,6 +194,7 @@ describe('Route Handlers - Additional Coverage', () => {
             { account_id: 'acc2', direction: 'debit', amount: 50 },
           ],
         });
+      expect(txn2Response.status).toBe(201);
 
       const response = await request(app).get('/transactions');
 
@@ -195,11 +205,12 @@ describe('Route Handlers - Additional Coverage', () => {
     });
 
     it('should handle errors in getAllTransactions', async () => {
-      // Mock storage.getAllTransactions to throw an error
-      const originalGetAllTransactions = storage.getAllTransactions;
-      storage.getAllTransactions = jest.fn().mockImplementation(() => {
-        throw new Error('Database connection lost');
-      });
+      // Import the V2 service to mock it
+      const { transactionServiceV2 } = require('../services/transactionServiceV2');
+
+      // Mock transactionServiceV2.getAllTransactions to throw an error
+      const originalGetAllTransactions = transactionServiceV2.getAllTransactions;
+      transactionServiceV2.getAllTransactions = jest.fn().mockRejectedValue(new Error('Database connection lost'));
 
       const response = await request(app).get('/transactions');
 
@@ -207,7 +218,7 @@ describe('Route Handlers - Additional Coverage', () => {
       expect(response.body.error).toBe('Database connection lost');
 
       // Restore original method
-      storage.getAllTransactions = originalGetAllTransactions;
+      transactionServiceV2.getAllTransactions = originalGetAllTransactions;
     });
   });
 });

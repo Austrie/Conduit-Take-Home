@@ -2,7 +2,10 @@
 
 # Manual Testing Script for Conduit Ledger API
 # This script tests all edge cases and branches for each route
-# Run with: ./manual-tests.sh
+#
+# Usage:
+#   ./manual-tests.sh              # Uses default port 5000
+#   PORT=5001 ./manual-tests.sh   # Uses custom port if 5000 is occupied
 
 # Colors for output
 RED='\033[0;31m'
@@ -11,7 +14,8 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 # Configuration
-BASE_URL="http://localhost:5001"
+PORT="${PORT:-5000}"  # Use PORT env var if set, otherwise default to 5000
+BASE_URL="http://localhost:${PORT}"
 
 # Function to print test sections
 print_section() {
@@ -31,8 +35,15 @@ print_error_test() {
 }
 
 # Start server reminder
-echo -e "${YELLOW}Make sure the server is running on port 5001:${NC}"
-echo -e "PORT=5001 npm run dev\n"
+echo -e "${YELLOW}Make sure the server is running on port ${PORT}:${NC}"
+if [ "${PORT}" != "5000" ]; then
+    echo -e "PORT=${PORT} npm run dev\n"
+else
+    echo -e "npm run dev"
+    echo -e "${YELLOW}Note: If port 5000 is in use (e.g., by AirPlay on macOS), run:${NC}"
+    echo -e "PORT=5001 npm run dev"
+    echo -e "PORT=5001 ./manual-tests.sh\n"
+fi
 echo "Press Enter to continue..."
 read
 
@@ -447,6 +458,39 @@ echo ""
 
 print_test "Check expense account balance"
 curl -s ${BASE_URL}/accounts/expense-account | python3 -m json.tool
+echo ""
+
+# ==========================================
+# RATE LIMIT TESTS
+# ==========================================
+print_section "Rate Limit Tests (Should All Pass with Generous Limits)"
+
+print_test "Testing rapid account creation (10 accounts in quick succession)"
+echo "Creating 10 accounts rapidly..."
+for i in {1..10}; do
+    curl -s -o /dev/null -w "Account $i: %{http_code} " -X POST ${BASE_URL}/accounts \
+        -H "Content-Type: application/json" \
+        -d "{\"name\":\"Rate Test Account $i\",\"direction\":\"debit\"}"
+done
+echo -e "\n${GREEN}✓ All should return 201 (rate limit is 200/minute)${NC}"
+echo ""
+
+print_test "Testing rapid transaction creation (20 transactions in quick succession)"
+echo "Creating test accounts for transactions..."
+curl -s -o /dev/null -X POST ${BASE_URL}/accounts \
+    -H "Content-Type: application/json" \
+    -d '{"id":"rate-test-debit","name":"Rate Test Debit","direction":"debit"}'
+curl -s -o /dev/null -X POST ${BASE_URL}/accounts \
+    -H "Content-Type: application/json" \
+    -d '{"id":"rate-test-credit","name":"Rate Test Credit","direction":"credit"}'
+
+echo "Creating 20 transactions rapidly..."
+for i in {1..20}; do
+    curl -s -o /dev/null -w "Transaction $i: %{http_code} " -X POST ${BASE_URL}/transactions \
+        -H "Content-Type: application/json" \
+        -d "{\"name\":\"Rate Test Transaction $i\",\"entries\":[{\"account_id\":\"rate-test-debit\",\"direction\":\"debit\",\"amount\":10},{\"account_id\":\"rate-test-credit\",\"direction\":\"credit\",\"amount\":10}]}"
+done
+echo -e "\n${GREEN}✓ All should return 201 (rate limit is 500/minute)${NC}"
 echo ""
 
 # ==========================================

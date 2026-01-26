@@ -6,13 +6,18 @@
  * This script programmatically tests all edge cases and branch conditions
  * for comprehensive coverage validation.
  *
- * Usage: node edge-case-tester.js [port]
- * Default port: 5001
+ * Usage:
+ *   node edge-case-tester.js        # Uses port 5000 (or PORT env var)
+ *   node edge-case-tester.js 5001   # Uses specified port
+ *   PORT=5001 node edge-case-tester.js  # Uses env variable
+ *
+ * Note: Rate limits are set generously (200 accounts/min, 500 transactions/min)
+ *       to allow comprehensive testing without interruption.
  */
 
 const http = require('http');
 
-const PORT = process.argv[2] || 5001;
+const PORT = process.argv[2] || process.env.PORT || 5000;
 const BASE_URL = `http://localhost:${PORT}`;
 
 // Colors for console output
@@ -94,7 +99,8 @@ async function runTestSuite(suiteName, tests) {
 // Main test execution
 async function runAllTests() {
   console.log(`${colors.yellow}Starting Edge Case Tests on port ${PORT}${colors.reset}`);
-  console.log(`Make sure server is running: PORT=${PORT} npm run dev\n`);
+  const runCommand = PORT === 5000 ? 'npm run dev' : `PORT=${PORT} npm run dev`;
+  console.log(`Make sure server is running: ${runCommand}\n`);
 
   // Wait for server
   await new Promise(resolve => setTimeout(resolve, 1000));

@@ -11,7 +11,8 @@ export interface Account {
   id: string;
   name?: string;
   direction: Direction;
-  balance: number;
+  balance: number; // Amount in cents (integer) to avoid floating point errors
+  allowNegativeBalance?: boolean; // Whether account can go negative (default: false)
   version: number; // For optimistic locking
   createdAt: Date;
   updatedAt: Date;
@@ -24,7 +25,7 @@ export interface Entry {
   id: string;
   account_id: string;
   direction: Direction;
-  amount: number;
+  amount: number; // Amount in cents (integer) to avoid floating point errors
 }
 
 /**
@@ -46,6 +47,7 @@ export interface CreateAccountRequest {
   name?: string;
   direction: Direction;
   balance?: number;
+  allowNegativeBalance?: boolean;
 }
 
 /**
@@ -55,6 +57,7 @@ export interface CreateTransactionRequest {
   id?: string;
   name?: string;
   entries: Omit<Entry, 'id'>[];
+  idempotencyKey?: string;
 }
 
 /**

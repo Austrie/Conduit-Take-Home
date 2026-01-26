@@ -19,6 +19,9 @@ describe('Storage', () => {
         name: 'Test Account',
         direction: 'debit' as const,
         balance: 100,
+        version: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       };
 
       storage.createAccount(account);
@@ -98,6 +101,9 @@ describe('Storage', () => {
         id: 'acc-1',
         direction: 'debit',
         balance: 0,
+        version: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
 
       storage.createTransaction({
@@ -127,12 +133,18 @@ describe('Storage', () => {
         id: 'acc-1',
         direction: 'debit',
         balance: 0,
+        version: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
 
       storage.createAccount({
         id: 'acc-2',
         direction: 'credit',
         balance: 0,
+        version: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
       });
 
       storage.createTransaction({

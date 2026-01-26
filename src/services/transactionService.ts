@@ -11,6 +11,7 @@ import {
 } from '../types';
 import { storage } from '../models/storage';
 import { accountService } from './accountService';
+import { addMoney, isValidMoneyAmount } from '../utils/money';
 
 export class TransactionService {
   /**
@@ -72,23 +73,22 @@ export class TransactionService {
         throw new LedgerError('Invalid entry direction. Must be either "debit" or "credit"', 400);
       }
 
-      // Validate amount is positive
-      if (entry.amount <= 0) {
-        throw new LedgerError('Entry amount must be positive', 400);
+      // Validate that amount is a positive integer (cents)
+      if (!isValidMoneyAmount(entry.amount) || entry.amount <= 0) {
+        throw new LedgerError('Entry amount must be a positive integer (cents)', 400);
       }
 
       if (entry.direction === 'debit') {
-        debitSum += entry.amount;
+        debitSum = addMoney(debitSum, entry.amount);
       } else {
-        creditSum += entry.amount;
+        creditSum = addMoney(creditSum, entry.amount);
       }
     }
 
-    // Check if debits equal credits (accounting for floating point precision)
-    const difference = Math.abs(debitSum - creditSum);
-    if (difference > 0.01) { // Allow for tiny floating point errors
+    // Check if debits equal credits (exact match with integer arithmetic)
+    if (debitSum !== creditSum) {
       throw new LedgerError(
-        `Transaction entries do not balance. Debits: $${debitSum.toFixed(2)}, Credits: $${creditSum.toFixed(2)}`,
+        `Transaction entries do not balance. Debits: ${debitSum} cents, Credits: ${creditSum} cents`,
         400
       );
     }

@@ -5,6 +5,8 @@
 import request from 'supertest';
 import { createApp } from '../app';
 import { storage } from '../models/storage';
+import { repositoryManager } from '../repositories/repositoryManager';
+import { clearRateLimits } from '../middleware/rateLimiter';
 import { Application } from 'express';
 
 describe('API Endpoints', () => {
@@ -14,8 +16,10 @@ describe('API Endpoints', () => {
     app = createApp();
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     storage.clear();
+    await repositoryManager.clearAll();
+    clearRateLimits();
   });
 
   describe('POST /accounts', () => {
@@ -29,12 +33,15 @@ describe('API Endpoints', () => {
         });
 
       expect(response.status).toBe(201);
-      expect(response.body).toEqual({
+      expect(response.body).toEqual(expect.objectContaining({
         id: '71cde2aa-b9bc-496a-a6f1-34964d05e6fd',
         name: 'test3',
         direction: 'debit',
         balance: 0,
-      });
+        version: 1,
+      }));
+      expect(response.body.createdAt).toBeDefined();
+      expect(response.body.updatedAt).toBeDefined();
     });
 
     it('should create an account with generated ID', async () => {
@@ -62,7 +69,7 @@ describe('API Endpoints', () => {
         });
 
       expect(response.status).toBe(400);
-      expect(response.body.error).toContain('Invalid direction');
+      expect(response.body.error).toContain('Account must have a valid direction');
     });
   });
 
@@ -81,12 +88,15 @@ describe('API Endpoints', () => {
         .get('/accounts/fa967ec9-5be2-4c26-a874-7eeeabfc6da8');
 
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({
+      expect(response.body).toEqual(expect.objectContaining({
         id: 'fa967ec9-5be2-4c26-a874-7eeeabfc6da8',
         name: 'Retrievable Account',
         direction: 'debit',
         balance: 0,
-      });
+        version: 1,
+      }));
+      expect(response.body.createdAt).toBeDefined();
+      expect(response.body.updatedAt).toBeDefined();
     });
 
     it('should return 404 for non-existent account', async () => {
@@ -143,6 +153,8 @@ describe('API Endpoints', () => {
       expect(response.body.name).toBe('test');
       expect(response.body.entries).toHaveLength(2);
       expect(response.body.entries[0].account_id).toBe('fa967ec9-5be2-4c26-a874-7eeeabfc6da8');
+      // Amount is sent as 100 dollars, gets converted to 10000 cents internally,
+      // then should be converted back to 100 dollars in response
       expect(response.body.entries[0].amount).toBe(100);
       expect(response.body.entries[0].direction).toBe('debit');
       expect(response.body.entries[0].id).toBeDefined();

@@ -22,14 +22,15 @@ router.post(
     const request: CreateTransactionRequest = req.body;
     const idempotencyKey = req.context?.idempotencyKey;
 
-    const { transactionRepository, accountRepository, unitOfWork, auditService } = container;
+    const { transactionRepository, unitOfWork, auditService } = container;
 
     // Check idempotency
     if (idempotencyKey) {
       const existing = await transactionRepository.findByIdempotencyKey(idempotencyKey);
       if (existing) {
         // Return existing transaction (idempotent response)
-        return res.status(200).json(existing);
+        res.status(200).json(existing);
+        return;
       }
     }
 
@@ -98,13 +99,15 @@ router.get(
   asyncHandler(async (req, res) => {
     const { transactionRepository } = container;
 
-    const transaction = await transactionRepository.findById(req.params.id);
+    const transactionId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const transaction = await transactionRepository.findById(transactionId);
 
     if (!transaction) {
-      return res.status(404).json({
+      res.status(404).json({
         error: 'Transaction not found',
         requestId: req.id,
       });
+      return;
     }
 
     res.json(transaction);

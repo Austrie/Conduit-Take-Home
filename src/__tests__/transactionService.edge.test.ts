@@ -67,7 +67,7 @@ describe('TransactionService - Edge Cases', () => {
             },
           ],
         });
-      }).toThrow('Entry amount must be positive');
+      }).toThrow('Entry amount must be a positive integer (cents)');
     });
   });
 
@@ -127,7 +127,7 @@ describe('TransactionService - Edge Cases', () => {
   });
 
   describe('Complex transaction scenarios', () => {
-    it('should handle transactions with floating point precision', () => {
+    it('should handle transactions with integer amounts in cents', () => {
       accountService.createAccount({
         id: 'acc1',
         direction: 'debit',
@@ -138,15 +138,17 @@ describe('TransactionService - Edge Cases', () => {
         direction: 'credit',
       });
 
-      // Test that small differences due to floating point are allowed
+      // Test that transactions use integer amounts (in cents)
       const transaction = transactionService.createTransaction({
         entries: [
-          { account_id: 'acc1', direction: 'debit', amount: 100.005 },
-          { account_id: 'acc2', direction: 'credit', amount: 100.004 },
+          { account_id: 'acc1', direction: 'debit', amount: 10000 }, // $100.00 in cents
+          { account_id: 'acc2', direction: 'credit', amount: 10000 }, // $100.00 in cents
         ],
       });
 
       expect(transaction).toBeDefined();
+      expect(transaction.entries[0].amount).toBe(10000);
+      expect(transaction.entries[1].amount).toBe(10000);
     });
 
     it('should handle large transactions', () => {
