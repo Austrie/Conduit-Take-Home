@@ -19,6 +19,13 @@ router.use(convertResponseMoney());
 router.post('/transactions', rateLimiters.transactionCreation, convertRequestMoney([]), async (req: Request, res: Response) => {
   try {
     const request: CreateTransactionRequest = req.body;
+
+    // Extract idempotency key from headers if provided
+    const idempotencyKey = req.headers['idempotency-key'] as string;
+    if (idempotencyKey) {
+      request.idempotencyKey = idempotencyKey;
+    }
+
     const transaction = await transactionServiceV2.createTransaction(request);
     res.status(201).json(transaction);
   } catch (error: any) {

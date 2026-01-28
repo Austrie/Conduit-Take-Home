@@ -50,7 +50,7 @@ let above80Count = 0;
 activeModules.forEach(category => {
   console.log(`${category.name}:`);
   category.modules.forEach(m => {
-    const status = m.stmts >= 80 ? "✅" : "⚠️ ";
+    const status = m.stmts >= 80 ? "SUCCESS " : "FAIL ";
     const name = "  " + m.name + " ".repeat(38 - m.name.length);
     console.log(status + name + m.stmts.toFixed(1) + "%");
     totalModules++;
@@ -77,7 +77,7 @@ activeModules.forEach(category => {
   });
 });
 
-console.log("\n❌ Excluded (Unused) Modules:");
+console.log("\n Excluded (Unused) Modules:");
 console.log("  • v1 routes - not mounted");
 console.log("  • auditService - not imported");
 console.log("  • validation middleware - v1 only");

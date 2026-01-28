@@ -22,8 +22,21 @@ export class TransactionServiceV2 {
   async createTransaction(request: CreateTransactionRequest): Promise<Transaction> {
     const unitOfWork = repositoryManager.createUnitOfWork();
     return unitOfWork.executeInTransaction(async (uow) => {
+      // Check for idempotency key if provided
+      if (request.idempotencyKey) {
+        const existingTransaction = await uow.transactions.findByIdempotencyKey(request.idempotencyKey);
+        if (existingTransaction) {
+          return existingTransaction;
+        }
+      }
+
       // Generate transaction ID
       const transactionId = request.id || uuidv4();
+
+      // Validate that entries exist
+      if (!request.entries) {
+        throw new LedgerError('Transaction must include entries field', 400);
+      }
 
       // Validate entries first
       await this.validateEntriesWithAccounts(request.entries, uow);

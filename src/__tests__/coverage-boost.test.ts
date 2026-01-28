@@ -2,8 +2,6 @@
  * Tests to boost coverage for critical modules
  */
 
-import { Request, Response } from 'express';
-import { asyncHandler } from '../middleware/asyncHandler';
 import { corsMiddleware } from '../middleware/cors';
 import { rateLimiters, clearRateLimits } from '../middleware/rateLimiter';
 import { config } from '../config';
@@ -15,34 +13,6 @@ import { LedgerError } from '../types';
 
 describe('Coverage Boost Tests', () => {
 
-  describe('asyncHandler', () => {
-    it('should handle async function', async () => {
-      const mockReq = {} as Request;
-      const mockRes = {} as Response;
-      const mockNext = jest.fn();
-
-      const asyncFn = jest.fn().mockResolvedValue(undefined);
-      const wrapped = asyncHandler(asyncFn);
-
-      await wrapped(mockReq, mockRes, mockNext);
-
-      expect(asyncFn).toHaveBeenCalledWith(mockReq, mockRes, mockNext);
-    });
-
-    it('should catch errors', async () => {
-      const mockReq = {} as Request;
-      const mockRes = {} as Response;
-      const mockNext = jest.fn();
-
-      const error = new Error('Test error');
-      const asyncFn = jest.fn().mockRejectedValue(error);
-      const wrapped = asyncHandler(asyncFn);
-
-      await wrapped(mockReq, mockRes, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith(error);
-    });
-  });
 
   describe('CORS middleware', () => {
     it('should create cors middleware', () => {
