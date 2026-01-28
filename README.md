@@ -26,38 +26,45 @@ This implementation addresses these issues:
 
 ## Architecture
 
-I decided to use a Layered / N-tier Architecture with a classic Controller to Service to Repository/DB pattern. Sidenote: don't confuse the term `repositorites` with `github repositories`. The term "repositories" in this case comes from the Repository Pattern (a design pattern introduced by Eric Evans in Domain-Driven Design).
+I decided to use a **Layered / N-tier Architecture** with a classic Controller to Service to Repository/DB pattern.
 
-  Per-layer breakdown:
+> **Note:** Don't confuse the term "repositories" with GitHub repositories. The term "repositories" in this case comes from the Repository Pattern, a design pattern introduced by Eric Evans in Domain-Driven Design.
 
-  1. Presentation Layer (Controllers/Routes):
-    - Files in src/routes/ handle HTTP requests and responses
-    - Example: accountRoutes.ts, transactionRoutes.ts
-    - Responsible for HTTP concerns, request validation, response formatting
-  2. Business Logic Layer (Services):
-    - Files in src/services/ contain all business rules
-    - Example: accountServiceV2.ts, transactionServiceV2.ts
-    - Framework-agnostic, could be reused with different web frameworks
-    - Handles validation, business rules, orchestrates operations
-  3. Data Access Layer (Repositories):
-    - Files in src/repositories/ abstract database operations
-    - Implements Repository pattern with interfaces (IAccountRepository, ITransactionRepository)
-    - Includes Unit of Work pattern (IUnitOfWork) for transaction management
-    - Currently uses in-memory implementation but could swap to any database
-  4. Cross-cutting Concerns (Middleware):
-    - Files in src/middleware/ handle aspects like rate limiting, CORS, error handling
-    - Applied across layers as needed
+### Per-Layer Breakdown
 
-  The flow is unidirectional: Routes to Services to Repositories to Storage
+#### 1. Presentation Layer (Controllers/Routes)
+- Files in `src/routes/` handle HTTP requests and responses
+- Example: `accountRoutes.ts`, `transactionRoutes.ts`
+- Responsible for HTTP concerns, request validation, response formatting
 
-  Key architectural patterns within this N-tier structure:
-  - Repository Pattern: Abstracts data persistence
-  - Unit of Work: Manages database transactions atomically
-  - Dependency Injection: Services use repository interfaces, not concrete implementations
-  - DTO Pattern: Clear request/response types separate from domain models
+#### 2. Business Logic Layer (Services)
+- Files in `src/services/` contain all business rules
+- Example: `accountServiceV2.ts`, `transactionServiceV2.ts`
+- Framework-agnostic, could be reused with different web frameworks
+- Handles validation, business rules, orchestrates operations
 
-  This architecture provides good separation of concerns, testability (each layer can be tested independently), and
-  flexibility (can swap implementations at any layer without affecting others).
+#### 3. Data Access Layer (Repositories)
+- Files in `src/repositories/` abstract database operations
+- Implements Repository pattern with interfaces (`IAccountRepository`, `ITransactionRepository`)
+- Includes Unit of Work pattern (`IUnitOfWork`) for transaction management
+- Currently uses in-memory implementation but could swap to any database
+
+#### 4. Cross-cutting Concerns (Middleware)
+- Files in `src/middleware/` handle aspects like rate limiting, CORS, error handling
+- Applied across layers as needed
+
+### Data Flow
+
+The flow is unidirectional: **Routes to Services to Repositories to Storage**
+
+### Key Architectural Patterns
+
+- **Repository Pattern:** Abstracts data persistence
+- **Unit of Work:** Manages database transactions atomically
+- **Dependency Injection:** Services use repository interfaces, not concrete implementations
+- **DTO Pattern:** Clear request/response types separate from domain models
+
+This architecture provides good separation of concerns, testability (each layer can be tested independently), and flexibility (can swap implementations at any layer without affecting others).
 
 
 
